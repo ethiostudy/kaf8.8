@@ -53,12 +53,12 @@
 <body>
 
 <iframe id="gwFrame"
-  src="https://script.google.com/macros/s/AKfycbw-4CeuBnvHWSx3XArMViysgmPjpOVqMOq_2R8xU9zgTMqhvTCDBqqm68rqj5LOGWSl/exec"
+  src="https://script.google.com/macros/s/AKfycbz0u1ineeTeaV0qB1qwyyo2Hr6BVOa6I--h2AtarhocbMg9I3O3RAuChJOt5GUZOnES/exec"
   referrerpolicy="origin"
   allow="autoplay *; fullscreen *; encrypted-media *; picture-in-picture *; clipboard-write *"></iframe>
 
 <script>
-  var BASE_URL = "https://script.google.com/macros/s/AKfycbw-4CeuBnvHWSx3XArMViysgmPjpOVqMOq_2R8xU9zgTMqhvTCDBqqm68rqj5LOGWSl/exec";
+  var BASE_URL = "https://script.google.com/macros/s/AKfycbz0u1ineeTeaV0qB1qwyyo2Hr6BVOa6I--h2AtarhocbMg9I3O3RAuChJOt5GUZOnES/exec";
 
   var EXPECTED_APP_ORIGIN_SUFFIX = ".googleusercontent.com";
   var iframe = document.getElementById("gwFrame");
@@ -81,6 +81,19 @@
     window.addEventListener("orientationchange", fit);
     fit();
   })();
+
+  var APP_URL = new URL(BASE_URL);
+  function isAppUrl(u) {
+    try {
+      var x = new URL(u, BASE_URL);   /* the browser resolves any "../" first, then we compare the real result */
+      return x.protocol === "https:" &&
+             x.origin === APP_URL.origin &&
+             x.pathname === APP_URL.pathname &&
+             !x.username && !x.password;
+    } catch (e) {
+      return false;
+    }
+  }
 
   function isTrustedAppOrigin(origin) {
     try {
@@ -110,9 +123,10 @@
       return;
     }
 
-    if (d.type === "navigate" && d.url) {
-      if (typeof d.url !== "string" ||
-          d.url.indexOf(BASE_URL) !== 0) return;
+    if (d.type === "navigate" && typeof d.url === "string") {
+      /* only ever move the frame to THIS app's address (a plain "starts with" check can be fooled with
+         "/exec/../../<another app>/exec", which would load someone else's app inside this trusted page) */
+      if (!isAppUrl(d.url)) return;
 
       iframe.src = d.url;
     }
